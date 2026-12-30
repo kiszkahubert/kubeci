@@ -7,12 +7,14 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,14 +23,17 @@ import java.util.List;
 @RequestMapping("/api/v1/images")
 @RequiredArgsConstructor
 @Slf4j
+@SecurityRequirement(name = "Bearer Authentication")
 public class AllowedImageController {
+
     private final AllowedImageService allowedImageService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "images", description = "List of allowed Docker images")
     @Operation(
             summary = "Retrieve all allowed images",
-            description = "Returns a list of image patterns that can be used in pipeline steps"
+            description = "Returns a list of image patterns that can be used in pipeline steps. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -39,6 +44,16 @@ public class AllowedImageController {
                                     mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = AllowedImageResponse.class))
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<AllowedImageResponse>> getAllImages() {
@@ -46,11 +61,16 @@ public class AllowedImageController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Tag(name = "images")
-    @Operation(summary = "Add allowed image", description = "Adds an image pattern, e.g. node:20*")
+    @Operation(
+            summary = "Add allowed image",
+            description = "Adds an image pattern, e.g. node:20*. Role: ADMIN"
+    )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "201", description = "Allowed image added",
+                    responseCode = "201",
+                    description = "Allowed image added",
                     content = {
                             @Content(
                                     mediaType = "application/json",
@@ -60,6 +80,16 @@ public class AllowedImageController {
             @ApiResponse(
                     responseCode = "400",
                     description = "Validation of request data failed",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(
@@ -73,15 +103,26 @@ public class AllowedImageController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Tag(name = "images")
     @Operation(
             summary = "Delete allowed image",
-            description = "Deletes the image pattern with the given ID"
+            description = "Deletes the image pattern with the given ID. Role: ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "204",
                     description = "Allowed image deleted",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(
@@ -91,8 +132,8 @@ public class AllowedImageController {
             )
     })
     public ResponseEntity<Void> deleteImage(
-            @Parameter(description = "ID of the allowed image to delete", required = true, example = "1") @PathVariable Long id
-    ) {
+            @Parameter(description = "ID of the allowed image to delete", required = true, example = "1") @PathVariable Long id)
+    {
         allowedImageService.deleteImage(id);
         return ResponseEntity.noContent().build();
     }

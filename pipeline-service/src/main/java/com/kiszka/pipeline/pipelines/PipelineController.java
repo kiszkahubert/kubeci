@@ -7,12 +7,14 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,15 +23,17 @@ import java.util.List;
 @RequestMapping("/api/v1/pipelines")
 @RequiredArgsConstructor
 @Slf4j
+@SecurityRequirement(name = "Bearer Authentication")
 public class PipelineController {
 
     private final PipelineService pipelineService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines", description = "Pipeline definitions and their steps")
     @Operation(
             summary = "Retrieve all pipelines",
-            description = "Returns a list of PipelineResponse objects with their steps"
+            description = "Returns a list of PipelineResponse objects with their steps. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -40,6 +44,16 @@ public class PipelineController {
                                     mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = PipelineResponse.class))
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<PipelineResponse>> getAllPipelines() {
@@ -47,9 +61,11 @@ public class PipelineController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
-    @Operation(summary = "Retrieve pipeline by ID",
-            description = "Returns the pipeline with the given ID together with its steps"
+    @Operation(
+            summary = "Retrieve pipeline by ID",
+            description = "Returns the pipeline with the given ID together with its steps. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -70,6 +86,16 @@ public class PipelineController {
                     responseCode = "400",
                     description = "ID is not a valid number",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<PipelineResponse> getPipelineById(
@@ -79,10 +105,11 @@ public class PipelineController {
     }
 
     @GetMapping("/project/{projectId}")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Retrieve pipelines of a project",
-            description = "Returns pipelines that belong to the project with the given ID"
+            description = "Returns pipelines that belong to the project with the given ID. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -93,6 +120,16 @@ public class PipelineController {
                                     mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = PipelineResponse.class))
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             ),
             @ApiResponse(
                     responseCode = "404",
@@ -107,10 +144,11 @@ public class PipelineController {
     }
 
     @GetMapping("/search")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Search pipelines by name",
-            description = "Returns pipelines whose name contains the given text"
+            description = "Returns pipelines whose name contains the given text. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -126,6 +164,16 @@ public class PipelineController {
                     responseCode = "400",
                     description = "Missing name parameter",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<PipelineResponse>> searchPipelines(
@@ -136,10 +184,11 @@ public class PipelineController {
     }
 
     @GetMapping("/enabled")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Retrieve enabled pipelines",
-            description = "Returns only pipelines with enabled = true"
+            description = "Returns only pipelines with enabled = true. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -150,6 +199,16 @@ public class PipelineController {
                                     mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = PipelineResponse.class))
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<PipelineResponse>> getEnabledPipelines() {
@@ -157,10 +216,11 @@ public class PipelineController {
     }
 
     @GetMapping("/image")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Retrieve pipelines using an image",
-            description = "Returns pipelines in which at least one step uses the given image"
+            description = "Returns pipelines in which at least one step uses the given image. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -176,19 +236,31 @@ public class PipelineController {
                     responseCode = "400",
                     description = "Missing image parameter",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<PipelineResponse>> getPipelinesByImage(
             @Parameter(description = "Full image name", required = true, example = "maven:3.9-eclipse-temurin-21")
-            @RequestParam String image) {
+            @RequestParam String image)
+    {
         return ResponseEntity.ok(pipelineService.getPipelinesByImage(image));
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Create new pipeline",
-            description = "Creates a pipeline with steps from PipelineRequest"
+            description = "Creates a pipeline with steps from PipelineRequest. Roles: DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -203,6 +275,16 @@ public class PipelineController {
             @ApiResponse(
                     responseCode = "400",
                     description = "Validation of request data failed or step order is repeated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(
@@ -226,10 +308,11 @@ public class PipelineController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DEVELOPER', 'ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Update existing pipeline",
-            description = "Replaces pipeline data and the whole list of steps"
+            description = "Replaces pipeline data and the whole list of steps. Roles: DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -244,6 +327,16 @@ public class PipelineController {
             @ApiResponse(
                     responseCode = "400",
                     description = "Validation of request data failed or step order is repeated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(
@@ -270,15 +363,26 @@ public class PipelineController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Tag(name = "pipelines")
     @Operation(
             summary = "Delete pipeline",
-            description = "Deletes the pipeline together with its steps and run history"
+            description = "Deletes the pipeline together with its steps and run history. Role: ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "204",
                     description = "Pipeline deleted",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(

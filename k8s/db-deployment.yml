@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeci-db
+  labels:
+    app: kubeci-db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kubeci-db
+  template:
+    metadata:
+      labels:
+        app: kubeci-db
+    spec:
+      containers:
+        - name: postgres
+          image: kiszkahubert/kubeci-db:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: postgres
+            - name: POSTGRES_DB
+              value: kubeci
+          volumeMounts:
+            - name: db-data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "kubeci"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: db-data
+          persistentVolumeClaim:
+            claimName: kubeci-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubeci-db
+spec:
+  type: ClusterIP
+  selector:
+    app: kubeci-db
+  ports:
+    - port: 5432
+      targetPort: 5432

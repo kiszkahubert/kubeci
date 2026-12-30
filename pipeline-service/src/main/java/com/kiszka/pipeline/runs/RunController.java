@@ -7,11 +7,14 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,15 +23,18 @@ import java.util.List;
 @RequestMapping("/api/v1/runs")
 @RequiredArgsConstructor
 @Slf4j
+@SecurityRequirement(name = "Bearer Authentication")
 public class RunController {
 
     private final RunService runService;
 
     @PostMapping("/pipeline/{pipelineId}")
+    @PreAuthorize("hasAnyRole('DEVELOPER', 'ADMIN')")
     @Tag(name = "runs", description = "Starting pipelines and run history")
     @Operation(
             summary = "Start pipeline",
-            description = "Creates a run with status QUEUED and its steps with status PENDING"
+            description = "Creates a run with status QUEUED and its steps with status PENDING. "
+                    + "The logged-in user is saved as the person who started it. Roles: DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -39,6 +45,16 @@ public class RunController {
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = RunResponse.class)
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             ),
             @ApiResponse(
                     responseCode = "404",
@@ -63,17 +79,18 @@ public class RunController {
     })
     public ResponseEntity<RunResponse> startRun(
             @Parameter(description = "ID of the pipeline to start", required = true, example = "1") @PathVariable Long pipelineId,
-            @Parameter(description = "User who starts the pipeline", example = "john.smith")
-            @RequestParam(defaultValue = "anonymous") String user)
+            @Parameter(hidden = true) Authentication authentication)
     {
-        return ResponseEntity.status(HttpStatus.CREATED).body(runService.startRun(pipelineId, user));
+        // authentication.getName() returns the email of the logged-in user
+        return ResponseEntity.status(HttpStatus.CREATED).body(runService.startRun(pipelineId, authentication.getName()));
     }
 
     @GetMapping("/pipeline/{pipelineId}")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "runs")
     @Operation(
             summary = "Retrieve pipeline run history",
-            description = "Returns runs of the pipeline, newest first"
+            description = "Returns runs of the pipeline, newest first. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -84,6 +101,16 @@ public class RunController {
                                     mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = RunResponse.class))
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             ),
             @ApiResponse(
                     responseCode = "404",
@@ -98,10 +125,11 @@ public class RunController {
     }
 
     @GetMapping("/status/{status}")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "runs")
     @Operation(
             summary = "Retrieve runs by status",
-            description = "Returns all runs with the given status"
+            description = "Returns all runs with the given status. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -117,6 +145,16 @@ public class RunController {
                     responseCode = "400",
                     description = "Unknown status",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<RunResponse>> getRunsByStatus(
@@ -126,10 +164,11 @@ public class RunController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "runs")
     @Operation(
             summary = "Retrieve run by ID",
-            description = "Returns the run together with step results"
+            description = "Returns the run together with step results. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -150,6 +189,16 @@ public class RunController {
                     responseCode = "400",
                     description = "ID is not a valid number",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<RunResponse> getRunById(
@@ -159,10 +208,11 @@ public class RunController {
     }
 
     @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('DEVELOPER', 'ADMIN')")
     @Tag(name = "runs")
     @Operation(
             summary = "Cancel run",
-            description = "Cancels a run that is waiting in the queue (QUEUED)"
+            description = "Cancels a run that is waiting in the queue (QUEUED). Roles: DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -173,6 +223,16 @@ public class RunController {
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = RunResponse.class)
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             ),
             @ApiResponse(
                     responseCode = "404",

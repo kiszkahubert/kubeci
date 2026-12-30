@@ -7,12 +7,14 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,15 +23,17 @@ import java.util.List;
 @RequestMapping("/api/v1/projects")
 @RequiredArgsConstructor
 @Slf4j
+@SecurityRequirement(name = "Bearer Authentication")
 public class ProjectController {
 
     private final ProjectService projectService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "projects", description = "Project management")
     @Operation(
             summary = "Retrieve all projects",
-            description = "Returns a list of ProjectResponse objects"
+            description = "Returns a list of ProjectResponse objects. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -40,6 +44,16 @@ public class ProjectController {
                                     mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = ProjectResponse.class))
                             )}
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<ProjectResponse>> getAllProjects() {
@@ -47,10 +61,11 @@ public class ProjectController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "projects")
     @Operation(
             summary = "Retrieve project by ID",
-            description = "Returns a single project with the given ID"
+            description = "Returns a single project with the given ID. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -71,6 +86,16 @@ public class ProjectController {
                     responseCode = "400",
                     description = "ID is not a valid number",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<ProjectResponse> getProjectById(
@@ -80,10 +105,11 @@ public class ProjectController {
     }
 
     @GetMapping("/search")
+    @PreAuthorize("hasAnyRole('VIEWER', 'DEVELOPER', 'ADMIN')")
     @Tag(name = "projects")
     @Operation(
             summary = "Search projects by name",
-            description = "Returns projects whose name contains the given text"
+            description = "Returns projects whose name contains the given text. Roles: VIEWER, DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -99,6 +125,16 @@ public class ProjectController {
                     responseCode = "400",
                     description = "Missing name parameter",
                     content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
             )
     })
     public ResponseEntity<List<ProjectResponse>> searchProjects(
@@ -109,10 +145,11 @@ public class ProjectController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Tag(name = "projects")
     @Operation(
             summary = "Create new project",
-            description = "Creates a new project from ProjectRequest and returns the created ProjectResponse"
+            description = "Creates a new project from ProjectRequest and returns the created ProjectResponse. Role: ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -130,6 +167,16 @@ public class ProjectController {
                     content = @Content
             ),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
+                    content = @Content
+            ),
+            @ApiResponse(
                     responseCode = "409",
                     description = "Project with given name already exists",
                     content = @Content
@@ -140,10 +187,11 @@ public class ProjectController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Tag(name = "projects")
     @Operation(
             summary = "Update existing project",
-            description = "Updates the project with the given ID using data from ProjectRequest"
+            description = "Updates the project with the given ID using data from ProjectRequest. Role: ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
@@ -157,6 +205,16 @@ public class ProjectController {
             @ApiResponse(
                     responseCode = "400",
                     description = "Validation of request data failed",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(
@@ -178,15 +236,26 @@ public class ProjectController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Tag(name = "projects")
     @Operation(
             summary = "Delete project",
-            description = "Deletes the project with the given ID if it has no pipelines"
+            description = "Deletes the project with the given ID if it has no pipelines. Role: ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "204",
                     description = "Project deleted",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "User is not authenticated",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "User does not have the required role",
                     content = @Content
             ),
             @ApiResponse(

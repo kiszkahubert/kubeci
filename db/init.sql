@@ -33,27 +33,29 @@ CREATE TABLE steps (
 );
 
 CREATE TABLE runs (
-    id BIGSERIAL PRIMARY KEY,
-    pipeline_id BIGINT NOT NULL REFERENCES pipelines(id) ON DELETE CASCADE,
-    status VARCHAR(20) NOT NULL,
-    triggered_by VARCHAR(100) NOT NULL,
-    cancel_requested BOOLEAN NOT NULL DEFAULT FALSE,
-    k8s_job_name VARCHAR(63),
-    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    started_at TIMESTAMP WITHOUT TIME ZONE,
-    finished_at TIMESTAMP WITHOUT TIME ZONE
+    id                 BIGSERIAL PRIMARY KEY,
+    pipeline_id        BIGINT       NOT NULL REFERENCES pipelines(id) ON DELETE CASCADE,
+    status             VARCHAR(20)  NOT NULL,
+    triggered_by       VARCHAR(100) NOT NULL,
+    cancel_requested   BOOLEAN      NOT NULL DEFAULT FALSE,
+    k8s_job_name       VARCHAR(63),
+    created_at         TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    started_at         TIMESTAMP WITHOUT TIME ZONE,
+    finished_at        TIMESTAMP WITHOUT TIME ZONE
 );
 
 CREATE TABLE step_runs (
-    id BIGSERIAL PRIMARY KEY,
-    run_id BIGINT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
-    order_index INTEGER NOT NULL,
-    name VARCHAR(50) NOT NULL,
-    status VARCHAR(20) NOT NULL,
-    exit_code INTEGER,
-    log TEXT,
-    started_at TIMESTAMP WITHOUT TIME ZONE,
-    finished_at TIMESTAMP WITHOUT TIME ZONE
+    id           BIGSERIAL PRIMARY KEY,
+    run_id       BIGINT       NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    order_index  INTEGER      NOT NULL,
+    name         VARCHAR(50)  NOT NULL,
+    image        VARCHAR(255) NOT NULL,
+    command      TEXT         NOT NULL,
+    status       VARCHAR(20)  NOT NULL,
+    exit_code    INTEGER,
+    log          TEXT,
+    started_at   TIMESTAMP WITHOUT TIME ZONE,
+    finished_at  TIMESTAMP WITHOUT TIME ZONE
 );
 
 CREATE TABLE allowed_images (
@@ -62,6 +64,33 @@ CREATE TABLE allowed_images (
     description VARCHAR(255)
 );
 
+CREATE TABLE users (
+    id                       BIGSERIAL    PRIMARY KEY,
+    firstname                VARCHAR(50)  NOT NULL CHECK (char_length(firstname) >= 2),
+    lastname                 VARCHAR(50)  NOT NULL CHECK (char_length(lastname) >= 2),
+    email                    VARCHAR(100) NOT NULL UNIQUE,
+    password                 VARCHAR(255) NOT NULL,
+    role                     VARCHAR(20)  NOT NULL DEFAULT 'VIEWER' CHECK (role IN ('VIEWER', 'DEVELOPER', 'ADMIN')),
+    enabled                  BOOLEAN      NOT NULL DEFAULT TRUE,
+    account_non_expired      BOOLEAN      NOT NULL DEFAULT TRUE,
+    account_non_locked       BOOLEAN      NOT NULL DEFAULT TRUE,
+    credentials_non_expired  BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at               TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at               TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Initial data
+INSERT INTO allowed_images (pattern, description) VALUES
+    ('maven:*',           'Building and testing Java projects (Maven)'),
+    ('gradle:*',          'Building and testing Java projects (Gradle)'),
+    ('eclipse-temurin:*', 'Plain JDK'),
+    ('node:*',            'JavaScript projects'),
+    ('python:*',          'Python scripts');
+
+-- Initial administrator, password: Admin123!
+INSERT INTO users (firstname, lastname, email, password, role) VALUES
+    ('Admin', 'KubeCI', 'admin@kubeci.local','$2a$10$.JincUN/Ob37joR/Ali72uiyFP2SRLqW3J2uTOovl7CxI3EWivrQO', 'ADMIN');
+    
 CREATE USER "kubeci" WITH PASSWORD 'kubeci';
 GRANT USAGE ON SCHEMA public TO "kubeci";
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "kubeci";
