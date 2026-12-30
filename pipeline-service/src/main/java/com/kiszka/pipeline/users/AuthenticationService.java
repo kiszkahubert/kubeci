@@ -25,13 +25,14 @@ public class AuthenticationService {
 
     public AuthenticationResponse register(RegisterRequest request) {
         log.info("Registering user: {}", request.getEmail());
+
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new EmailAlreadyExistsException("User with email " + request.getEmail() + " already exists");
         }
 
         Role role = request.getRole() == null ? Role.VIEWER : request.getRole();
-        if (role == Role.ADMIN) {
-            throw new RoleNotAllowedException("Role ADMIN cannot be assigned during registration");
+        if (role == Role.ADMIN || role == Role.RUNNER) {
+            throw new RoleNotAllowedException("Role " + role + " cannot be assigned during registration");
         }
 
         User user = new User();
@@ -55,6 +56,7 @@ public class AuthenticationService {
         } catch (DisabledException e) {
             throw new AccountDisabledException("Account " + request.getEmail() + " is disabled");
         } catch (AuthenticationException e) {
+            log.warn("Authentication failed for {}: {}", request.getEmail(), e.getMessage());
             throw new InvalidCredentialsException("Invalid email or password");
         }
 

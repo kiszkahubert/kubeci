@@ -35,6 +35,13 @@ public class Run {
     @Column(name = "triggered_by", nullable = false, length = 100)
     private String triggeredBy;
 
+    @Column(name = "cancel_requested", nullable = false)
+    private boolean cancelRequested = false;
+
+    @Size(max = 63, message = "Job name must have at most 63 characters")
+    @Column(name = "k8s_job_name", length = 63)
+    private String k8sJobName;
+
     @OneToMany(mappedBy = "run", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
     private List<StepRun> stepRuns = new ArrayList<>();

@@ -212,12 +212,13 @@ public class RunController {
     @Tag(name = "runs")
     @Operation(
             summary = "Cancel run",
-            description = "Cancels a run that is waiting in the queue (QUEUED). Roles: DEVELOPER, ADMIN"
+            description = "A QUEUED run is cancelled immediately. For a RUNNING run cancellation is requested "
+                    + "(cancelRequested = true) and the runner stops it. Roles: DEVELOPER, ADMIN"
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
-                    description = "Run cancelled",
+                    description = "Run cancelled or cancellation requested",
                     content = {
                             @Content(
                                     mediaType = "application/json",
@@ -241,7 +242,7 @@ public class RunController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "Run is not queued",
+                    description = "Run has already finished or cancellation was already requested",
                     content = @Content
             )
     })

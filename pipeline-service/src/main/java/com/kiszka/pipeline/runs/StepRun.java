@@ -37,6 +37,10 @@ public class StepRun {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String command;
 
+    @NotNull(message = "Timeout is required")
+    @Column(name = "timeout_seconds", nullable = false)
+    private Integer timeoutSeconds;
+
     @NotNull(message = "Status is required")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

@@ -12,6 +12,8 @@ public class RunResponse {
     private String pipelineName;
     private RunStatus status;
     private String triggeredBy;
+    private boolean cancelRequested;
+    private String k8sJobName;
     private List<StepRunResponse> steps;
     private LocalDateTime createdAt;
     private LocalDateTime startedAt;
